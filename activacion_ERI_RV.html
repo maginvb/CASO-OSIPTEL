@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operación ERI — Expediente Crítico</title>
+<style>
+  :root {
+    --blue-900: #042C53;
+    --blue-800: #0C447C;
+    --blue-700: #185FA5;
+    --blue-500: #378ADD;
+    --blue-300: #85B7EB;
+    --blue-100: #B5D4F4;
+    --blue-50:  #E6F1FB;
+    --white:    #ffffff;
+    --gray-50:  #F8FAFC;
+    --gray-100: #EEF2F7;
+    --gray-500: #6B7A8D;
+    --gray-700: #374151;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --shadow-sm: 0 1px 4px rgba(24,95,165,.10);
+    --shadow-md: 0 4px 20px rgba(24,95,165,.13);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--blue-50); color: var(--gray-700); min-height: 100vh; }
+
+  /* HEADER */
+  header { background: var(--blue-800); color: var(--white); padding: 0 1.5rem; }
+  .header-inner { max-width: 980px; margin: 0 auto; padding: 1.4rem 0 0; }
+  .badge-top { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); border-radius: 100px; padding: 3px 12px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; margin-bottom: .7rem; }
+  .badge-top .dot { width: 7px; height: 7px; background: #7ED9A8; border-radius: 50%; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+  header h1 { font-size: clamp(1.35rem, 4vw, 2rem); font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+  header p.subtitle { font-size: .88rem; color: var(--blue-100); margin-top: .35rem; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: .8rem 1.3rem; margin-top: 1rem; padding-bottom: 1.2rem; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .meta-item { display: flex; align-items: center; gap: 5px; font-size: .76rem; color: var(--blue-100); }
+  .meta-item svg { flex-shrink: 0; }
+
+  /* NAV */
+  nav { background: var(--blue-800); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .nav-inner { max-width: 980px; margin: 0 auto; padding: 0 1.5rem; display: flex; overflow-x: auto; scrollbar-width: none; }
+  .nav-inner::-webkit-scrollbar { display: none; }
+  .nav-btn { flex-shrink: 0; background: none; border: none; color: var(--blue-100); padding: .7rem .9rem; font-size: .79rem; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; transition: color .2s, border-color .2s; white-space: nowrap; }
+  .nav-btn:hover { color: var(--white); }
+  .nav-btn.active { color: var(--white); border-bottom-color: #7ED9A8; }
+
+  /* MAIN */
+  main { max-width: 980px; margin: 0 auto; padding: 1.8rem 1.5rem 4rem; }
+  .section { display: none; }
+  .section.visible { display: block; animation: fadeUp .28s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* SECTION TITLE */
+  .section-title { font-size: 1.18rem; font-weight: 700; color: var(--blue-800); margin-bottom: 1.2rem; display: flex; align-items: center; gap: .5rem; }
+  .section-title span.accent { display: inline-block; width: 4px; height: 22px; background: var(--blue-500); border-radius: 2px; flex-shrink: 0; }
+
+  /* CARD */
+  .card { background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--gray-100); padding: 1.25rem 1.4rem; box-shadow: var(--shadow-sm); margin-bottom: 1rem; }
+  .card-title { font-size: .93rem; font-weight: 700; color: var(--blue-800); margin-bottom: .6rem; }
+  .card-body { font-size: .875rem; line-height: 1.8; color: var(--gray-700); }
+  .card-body p + p { margin-top: .6rem; }
+
+  /* ALERT */
+  .alert-box { background: var(--blue-50); border-left: 4px solid var(--blue-500); border-radius: 0 var(--radius-md) var(--radius-md) 0; padding: .95rem 1.2rem; margin-bottom: 1rem; font-size: .875rem; line-height: 1.75; color: var(--blue-900); }
+
+  /* STAT GRID */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .7rem; margin-bottom: 1.2rem; }
+  .stat-card { background: var(--white); border: 1px solid var(--blue-100); border-radius: var(--radius-md); padding: .85rem 1rem; text-align: center; box-shadow: var(--shadow-sm); }
+  .stat-label { font-size: .69rem; color: var(--gray-500); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .3rem; }
+  .stat-value { font-size: .98rem; font-weight: 700; color: var(--blue-800); }
+
+  /* CHECKLIST */
+  .obj-list { list-style: none; display: flex; flex-direction: column; gap: .45rem; }
+  .obj-list li { display: flex; align-items: flex-start; gap: .6rem; font-size: .875rem; line-height: 1.65; color: var(--gray-700); }
+  .obj-icon { flex-shrink: 0; width: 19px; height: 19px; background: var(--blue-50); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-top: 2px; border: 1px solid var(--blue-100); }
+  .obj-icon svg { color: var(--blue-700); }
+
+  /* RULES */
+  .rules-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: .75rem; }
+  .rule-card { background: var(--white); border: 1px solid var(--gray-100); border-radius: var(--radius-md); padding: .95rem 1.1rem; display: flex; gap: .75rem; align-items: flex-start; box-shadow: var(--shadow-sm); transition: box-shadow .2s; }
+  .rule-card:hover { box-shadow: var(--shadow-md); }
+  .rule-num { flex-shrink: 0; width: 26px; height: 26px; background: var(--blue-700); color: var(--white); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .73rem; font-weight: 700; }
+  .rule-text { font-size: .845rem; line-height: 1.65; color: var(--gray-700); }
+
+  /* TIMELINE */
+  .timeline { position: relative; padding-left: 2.2rem; }
+  .timeline::before { content: ''; position: absolute; left: 12px; top: 4px; bottom: 4px; width: 2px; background: var(--blue-100); }
+  .tl-item { position: relative; margin-bottom: 1.2rem; }
+  .tl-dot { position: absolute; left: -2.2rem; width: 24px; height: 24px; background: var(--blue-700); border: 3px solid var(--blue-50); border-radius: 50%; top: 0; display: flex; align-items: center; justify-content: center; }
+  .tl-dot svg { color: var(--white); }
+  .tl-dot.warn { background: #BA7517; }
+  .tl-card { background: var(--white); border: 1px solid var(--gray-100); border-radius: var(--radius-md); padding: 1rem 1.2rem; box-shadow: var(--shadow-sm); }
+  .tl-card h3 { font-size: .92rem; font-weight: 700; color: var(--blue-800); margin-bottom: .35rem; }
+  .tl-card p { font-size: .845rem; line-height: 1.7; color: var(--gray-700); }
+  .tl-card p + p { margin-top: .5rem; }
+  .tl-tag { display: inline-block; background: var(--blue-50); color: var(--blue-700); border: 1px solid var(--blue-100); border-radius: 100px; padding: 2px 10px; font-size: .71rem; font-weight: 600; margin-top: .55rem; }
+  .tl-tag.warn { background: #FEF3C7; color: #92400E; border-color: #FAC775; }
+
+  /* ROLES */
+  .roles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: .85rem; }
+  .role-card { background: var(--white); border: 1.5px solid var(--blue-100); border-radius: var(--radius-lg); padding: 1.1rem 1.15rem; box-shadow: var(--shadow-sm); cursor: pointer; transition: transform .18s, box-shadow .18s, border-color .18s; }
+  .role-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--blue-300); }
+  .role-card.selected { border-color: var(--blue-700); box-shadow: 0 0 0 3px rgba(55,138,221,.18); }
+  .role-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--blue-50); border: 2px solid var(--blue-100); display: flex; align-items: center; justify-content: center; margin-bottom: .72rem; font-size: 1.05rem; }
+  .role-name { font-size: .88rem; font-weight: 700; color: var(--blue-800); margin-bottom: .28rem; line-height: 1.35; }
+  .role-resp { font-size: .8rem; color: var(--gray-500); margin-bottom: .55rem; line-height: 1.55; }
+  .role-badge { display: inline-block; background: var(--blue-50); color: var(--blue-700); border: 1px solid var(--blue-100); border-radius: 100px; padding: 2px 10px; font-size: .71rem; font-weight: 600; }
+  .role-hint { font-size: .71rem; color: var(--blue-500); margin-top: .5rem; }
+  .role-card.selected .role-hint { display: none; }
+  .role-detail { display: none; margin-top: .7rem; padding-top: .7rem; border-top: 1px solid var(--gray-100); font-size: .835rem; line-height: 1.7; color: var(--gray-700); }
+  .role-card.selected .role-detail { display: block; }
+
+  /* ENTREGABLES */
+  .deliv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(285px, 1fr)); gap: 1rem; }
+  .deliv-card { background: var(--white); border: 1px solid var(--gray-100); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
+  .deliv-header { background: var(--blue-700); color: var(--white); padding: 1rem 1.2rem; display: flex; align-items: center; gap: .75rem; }
+  .deliv-num { width: 30px; height: 30px; background: rgba(255,255,255,.18); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .87rem; flex-shrink: 0; }
+  .deliv-title { font-size: .88rem; font-weight: 700; line-height: 1.3; }
+  .deliv-body { padding: 1rem 1.2rem; }
+  .deliv-body p { font-size: .845rem; line-height: 1.7; color: var(--gray-700); margin-bottom: .6rem; }
+  .deliv-def { background: var(--blue-50); border-radius: var(--radius-sm); padding: .6rem .9rem; margin-bottom: .65rem; }
+  .deliv-def-row { font-size: .82rem; color: var(--blue-900); line-height: 1.6; margin-bottom: .22rem; }
+  .deliv-def-row:last-child { margin-bottom: 0; }
+  .deliv-def-row strong { color: var(--blue-800); }
+  .deliv-list { list-style: none; display: flex; flex-direction: column; gap: .38rem; margin-bottom: .65rem; }
+  .deliv-list li { font-size: .835rem; color: var(--gray-700); display: flex; align-items: flex-start; gap: .5rem; line-height: 1.55; }
+  .deliv-list li::before { content: '→'; color: var(--blue-500); flex-shrink: 0; font-weight: 700; }
+  .deliv-note { font-size: .81rem; color: var(--blue-900); background: #FEF9E7; border-left: 3px solid #BA7517; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; padding: .5rem .75rem; line-height: 1.6; margin-bottom: .65rem; }
+  .deliv-tag { display: inline-block; background: var(--blue-50); color: var(--blue-700); border: 1px solid var(--blue-100); border-radius: 100px; padding: 2px 10px; font-size: .71rem; font-weight: 600; }
+
+  /* HIGHLIGHT */
+  .highlight-box { background: var(--blue-800); color: var(--white); border-radius: var(--radius-md); padding: 1rem 1.3rem; font-size: .875rem; line-height: 1.7; margin-bottom: 1.2rem; }
+  .highlight-box strong { color: #7ED9A8; }
+
+  /* MATRIX */
+  .matrix-table { width: 100%; border-collapse: collapse; font-size: .855rem; }
+  .matrix-table th, .matrix-table td { padding: .7rem 1rem; text-align: left; border-bottom: 1px solid var(--gray-100); }
+  .matrix-table th { background: var(--blue-50); color: var(--blue-800); font-weight: 700; font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; }
+  .matrix-table tr:last-child td { border-bottom: none; }
+  .matrix-table tr:hover td { background: var(--gray-50); }
+  .pbadge { display: inline-block; padding: 3px 10px; border-radius: 100px; font-size: .72rem; font-weight: 600; }
+  .p-now { background: #FEE2E2; color: #991B1B; }
+  .p-plan { background: #D1FAE5; color: #065F46; }
+  .p-deleg { background: #FEF3C7; color: #92400E; }
+  .p-defer { background: var(--gray-100); color: var(--gray-500); }
+
+  /* ACTIONS */
+  .actions-list { display: flex; flex-direction: column; gap: .85rem; }
+  .action-item { display: flex; gap: 1rem; align-items: flex-start; background: var(--white); border: 1px solid var(--gray-100); border-radius: var(--radius-md); padding: 1rem 1.2rem; box-shadow: var(--shadow-sm); }
+  .action-step { flex-shrink: 0; width: 35px; height: 35px; background: var(--blue-700); color: var(--white); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .9rem; }
+  .action-body h4 { font-size: .9rem; font-weight: 700; color: var(--blue-800); margin-bottom: .3rem; }
+  .action-body p { font-size: .845rem; line-height: 1.7; color: var(--gray-700); }
+  .action-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }
+  .chip { background: var(--blue-50); color: var(--blue-700); border: 1px solid var(--blue-100); border-radius: 100px; padding: 2px 10px; font-size: .71rem; font-weight: 600; }
+
+  /* RESPONSIVE */
+  @media (max-width: 640px) {
+    main { padding: 1.2rem 1rem 3rem; }
+    .header-inner { padding-top: 1rem; }
+    header h1 { font-size: 1.2rem; }
+    .roles-grid, .deliv-grid, .rules-grid { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .nav-btn { padding: .65rem .75rem; font-size: .76rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="badge-top"><span class="dot"></span> Estado del caso: Acción inmediata</div>
+    <h1>Operación ERI — Expediente Crítico</h1>
+    <p class="subtitle">Equipo de Respuesta Institucional · Área de Recursos Humanos · OSIPTEL</p>
+    <div class="meta-row">
+      <div class="meta-item">
+        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Duración de la simulación: 2 horas
+      </div>
+      <div class="meta-item">
+        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Reflexión final: 30 minutos
+      </div>
+      <div class="meta-item">
+        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Nivel de presión: Alto
+      </div>
+      <div class="meta-item">
+        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Destino del status final: Gerencia General
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="nav-inner">
+    <button class="nav-btn active" onclick="showSection('contexto',this)">Contexto</button>
+    <button class="nav-btn" onclick="showSection('reglas',this)">Reglas</button>
+    <button class="nav-btn" onclick="showSection('hoja-de-ruta',this)">Hoja de Ruta</button>
+    <button class="nav-btn" onclick="showSection('mision',this)">Misión del Equipo</button>
+    <button class="nav-btn" onclick="showSection('roles',this)">Roles ERI</button>
+    <button class="nav-btn" onclick="showSection('entregables',this)">Entregables</button>
+    <button class="nav-btn" onclick="showSection('acciones',this)">Primeras Acciones</button>
+  </div>
+</nav>
+
+<main>
+
+<!-- ═══ 1. CONTEXTO ═══ -->
+<section id="contexto" class="section visible">
+  <div class="section-title"><span class="accent"></span>Contexto de la Misión</div>
+
+  <div class="alert-box">
+    OSIPTEL ha recibido de la Contraloría General de la República una notificación de <strong>control concurrente</strong>, cuyo inicio está previsto dentro de las próximas <strong>2 horas</strong>. Ante este escenario, la Gerencia General ha solicitado activar un <strong>ERI — Equipo de Respuesta Institucional</strong> para ordenar la bandeja, identificar prioridades, validar información crítica y preparar un status ejecutivo confiable antes del inicio del requerimiento formal.
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-label">Institución</div><div class="stat-value">OSIPTEL</div></div>
+    <div class="stat-card"><div class="stat-label">Área</div><div class="stat-value">Recursos Humanos</div></div>
+    <div class="stat-card"><div class="stat-label">Simulación</div><div class="stat-value">2 horas</div></div>
+    <div class="stat-card"><div class="stat-label">Reflexión final</div><div class="stat-value">30 minutos</div></div>
+    <div class="stat-card"><div class="stat-label">Nivel de presión</div><div class="stat-value" style="color:#991B1B;">Alto</div></div>
+    <div class="stat-card"><div class="stat-label">Destino status</div><div class="stat-value">Gerencia General</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Situación crítica</div>
+    <div class="card-body">
+      <p>Durante una situación crítica, <strong>no todo lo que llega tiene la misma prioridad</strong>. Algunas solicitudes requieren atención inmediata. Otras deben validarse, diferirse, escalarse o descartarse.</p>
+      <p>El objetivo no es resolver todos los pendientes antes de que inicie el control. El objetivo es dejar claro:</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">El equipo debe dejar claro…</div>
+    <ul class="obj-list">
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>qué debe atenderse primero;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>qué información puede usarse;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>qué información debe observarse;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>qué asuntos deben quedar pendientes;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>qué riesgos deben escalarse.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══ 2. REGLAS ═══ -->
+<section id="reglas" class="section">
+  <div class="section-title"><span class="accent"></span>Reglas Centrales de la Misión</div>
+  <div class="rules-grid">
+    <div class="rule-card"><div class="rule-num">1</div><div class="rule-text">No necesitan resolverlo todo.</div></div>
+    <div class="rule-card"><div class="rule-num">2</div><div class="rule-text">Necesitan actuar con criterio.</div></div>
+    <div class="rule-card"><div class="rule-num">3</div><div class="rule-text">La misión <strong>no se cumple por hacer más cosas</strong>. Se cumple cuando el equipo demuestra que puede priorizar, validar y decidir bajo presión.</div></div>
+    <div class="rule-card"><div class="rule-num">4</div><div class="rule-text">No revisen materiales antes de la señal del facilitador.</div></div>
+    <div class="rule-card"><div class="rule-num">5</div><div class="rule-text">Toda decisión relevante debe quedar <strong>escrita en los entregables correspondientes</strong>. Lo no escrito no cuenta.</div></div>
+    <div class="rule-card"><div class="rule-num">6</div><div class="rule-text">La información no validada debe declararse como <strong>pendiente u observada</strong>.</div></div>
+    <div class="rule-card"><div class="rule-num">7</div><div class="rule-text">Algunas urgencias serán reales; otras serán <strong>aparentes</strong>.</div></div>
+    <div class="rule-card"><div class="rule-num">8</div><div class="rule-text">Diferir con fundamento también es una <strong>decisión válida</strong>.</div></div>
+    <div class="rule-card"><div class="rule-num">9</div><div class="rule-text">Las interrupciones deben responderse con criterio, sin improvisar ni confirmar información no validada.</div></div>
+    <div class="rule-card"><div class="rule-num">10</div><div class="rule-text">La misión termina con la entrega de los <strong>tres entregables del equipo</strong>.</div></div>
+    <div class="rule-card"><div class="rule-num">11</div><div class="rule-text"><strong>La calidad importa más que la velocidad.</strong></div></div>
+  </div>
+</section>
+
+<!-- ═══ 3. HOJA DE RUTA ═══ -->
+<section id="hoja-de-ruta" class="section">
+  <div class="section-title"><span class="accent"></span>Hoja de Ruta de la Misión</div>
+
+  <div class="card">
+    <div class="card-body">
+      <p>La misión se desarrollará en <strong>tres retos principales</strong> y momentos de interrupción: <strong>Reto 1 — Bandeja ERI</strong>, <strong>Reto 2 — Reportes bajo presión</strong> y <strong>Reto 3 — Cierre ejecutivo</strong>.</p>
+      <p>No todos los materiales estarán disponibles desde el inicio. El facilitador indicará cuándo se entregan nuevos insumos, cuándo se activa una interrupción y cuándo corresponde pasar al siguiente reto.</p>
+    </div>
+  </div>
+
+  <div class="timeline">
+
+    <div class="tl-item">
+      <div class="tl-dot"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <div class="tl-card">
+        <h3>Reto 1 — Bandeja ERI</h3>
+        <p>El equipo recibe la bandeja de requerimientos y los clasifica en la Matriz de Priorización. Además, identifica los tres asuntos más críticos y justifica por qué deben recibir atención prioritaria.</p>
+        <span class="tl-tag">Entregable 1 — Matriz de Priorización ERI</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <div class="tl-card">
+        <h3>Reto 2 — Reportes bajo presión</h3>
+        <p>El equipo revisa la calidad de la información de reportes y evidencias antes de usarla o comunicarla. Se identifican datos inconsistentes, incompletos, sensibles, riesgosos o no sustentados. Toda observación debe tener evidencia concreta del propio reporte o del cruce entre reportes.</p>
+        <span class="tl-tag">Entregable 2 — Hoja de Identificación de Errores</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot"><svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <div class="tl-card">
+        <h3>Reto 3 — Cierre ejecutivo</h3>
+        <p>Se redacta el Status Final de Situación: comunicación breve para Gerencia General sobre qué debe saber antes del inicio formal del control concurrente. No incluye información no validada como si fuera definitiva.</p>
+        <span class="tl-tag">Entregable 3 — Status Final de Situación</span>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot warn"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+      <div class="tl-card" style="border-left: 3px solid #BA7517;">
+        <h3>Sobre las interrupciones</h3>
+        <p>Las interrupciones pueden aparecer mientras el equipo está trabajando en otra tarea. Esa es parte de la misión: el equipo deberá decidir si corresponde atender, responder brevemente, escalar o diferir con fundamento.</p>
+        <p>Las interrupciones <strong>no tienen entregable propio</strong>. Se gestionan oralmente en el momento. Si una interrupción genera una decisión o advertencia relevante, esta deberá quedar reflejada en el <strong>Entregable 3 — Status Final de Situación</strong>. Es el único lugar donde queda registro escrito de esas decisiones.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══ 4. MISIÓN DEL EQUIPO ERI ═══ -->
+<section id="mision" class="section">
+  <div class="section-title"><span class="accent"></span>Misión del Equipo ERI</div>
+
+  <div class="card">
+    <div class="card-body">
+      <p>Durante la simulación, cada equipo actuará como una <strong>unidad ERI de Recursos Humanos</strong>.</p>
+      <p>Su misión será ordenar una situación crítica en tiempo limitado, tomando <strong>decisiones claras, sustentadas y registradas</strong>.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Durante la misión deberán:</div>
+    <ul class="obj-list">
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>clasificar requerimientos;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>identificar prioridades;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>validar información crítica;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>distinguir urgencias reales de urgencias aparentes;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>responder interrupciones de manera breve y prudente;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>registrar decisiones en los entregables correspondientes;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>cerrar un status ejecutivo;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>declarar pendientes y riesgos.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══ 5. ROLES ═══ -->
+<section id="roles" class="section">
+  <div class="section-title"><span class="accent"></span>Roles del Equipo ERI</div>
+
+  <div class="card">
+    <div class="card-body">
+      <p>Antes de iniciar la misión, cada equipo debe asignar sus roles.</p>
+      <p>Los roles <strong>no representan jerarquía</strong>. Representan responsabilidades de trabajo durante la misión. Cada persona cumple su rol, pero todas las decisiones importantes deben ser conversadas por el equipo y registradas en los formatos correspondientes.</p>
+      <p>Un equipo ERI funciona bien cuando logra <strong>distribuir la carga, validar información, responder bajo presión y cerrar decisiones sin perder el foco</strong>.</p>
+    </div>
+  </div>
+
+  <p style="font-size:.79rem;color:var(--gray-500);margin-bottom:.85rem;">↓ Haz clic en un rol para ver su detalle completo.</p>
+
+  <div class="roles-grid">
+
+    <div class="role-card" onclick="toggleRole(this)">
+      <div class="role-avatar">🎯</div>
+      <div class="role-name">Coordinador/a de Respuesta Institucional</div>
+      <div class="role-resp">Canalizar interrupciones sin improvisar y defender oralmente el status final ante el facilitador.</div>
+      <span class="role-badge">Manejo de interrupciones · Status Final</span>
+      <div class="role-hint">↓ Ver detalle</div>
+      <div class="role-detail"><strong>Aporte clave:</strong> Manejo de interrupciones y Status Final.<br><br>Es el punto de contacto durante la simulación. Canaliza interrupciones sin improvisar y sin confirmar información no validada, y es quien defiende oralmente el Entregable 3 ante el facilitador al cierre.</div>
+    </div>
+
+    <div class="role-card" onclick="toggleRole(this)">
+      <div class="role-avatar">⚖️</div>
+      <div class="role-name">Responsable de Priorización y Criterio</div>
+      <div class="role-resp">Ayudar al equipo a decidir qué atender, planificar, delegar o diferir.</div>
+      <span class="role-badge">Entregable 1 — Matriz</span>
+      <div class="role-hint">↓ Ver detalle</div>
+      <div class="role-detail"><strong>Aporte clave:</strong> Entregable 1 — Matriz de Priorización ERI.<br><br>Lidera la clasificación de requerimientos e identifica los tres asuntos más críticos. Propone criterios claros para distinguir urgencias reales de aparentes y asegura la coherencia del criterio del equipo.</div>
+    </div>
+
+    <div class="role-card" onclick="toggleRole(this)">
+      <div class="role-avatar">🔍</div>
+      <div class="role-name">Responsable de Validación de Información</div>
+      <div class="role-resp">Coordinar la revisión de reportes y evidencias antes de usar información.</div>
+      <span class="role-badge">Entregable 2 — Hoja de Errores</span>
+      <div class="role-hint">↓ Ver detalle</div>
+      <div class="role-detail"><strong>Aporte clave:</strong> Entregable 2 — Hoja de Identificación de Errores.<br><br>Garantiza que ningún dato se use sin verificar. Coordina el análisis de reportes, identifica hallazgos con evidencia concreta y determina si la información es usable, debe observarse o escalarse.</div>
+    </div>
+
+    <div class="role-card" onclick="toggleRole(this)">
+      <div class="role-avatar">⏱️</div>
+      <div class="role-name">Gestor/a de Avance y Tiempo</div>
+      <div class="role-resp">Cuidar el ritmo de trabajo y evitar que el equipo se estanque.</div>
+      <span class="role-badge">Los tres entregables</span>
+      <div class="role-hint">↓ Ver detalle</div>
+      <div class="role-detail"><strong>Aporte clave:</strong> Los tres entregables.<br><br>Monitorea el tiempo disponible, alerta cuando el equipo se bloquea en un punto y propone avanzar. Asegura que todos los retos se completen dentro del tiempo de la simulación.</div>
+    </div>
+
+    <div class="role-card" onclick="toggleRole(this)">
+      <div class="role-avatar">📝</div>
+      <div class="role-name">Responsable del Registro ERI</div>
+      <div class="role-resp">Asegurar que las decisiones queden escritas, claras y coherentes entre entregables.</div>
+      <span class="role-badge">Los tres entregables</span>
+      <div class="role-hint">↓ Ver detalle</div>
+      <div class="role-detail"><strong>Aporte clave:</strong> Los tres entregables.<br><br>Es el guardián de la coherencia documental. Verifica que el Status Final no contradiga la Matriz de Priorización ni la Hoja de Errores. Todo lo no escrito no cuenta, y este rol lo hace cumplir.</div>
+    </div>
+
+    <div class="role-card" onclick="toggleRole(this)">
+      <div class="role-avatar">📊</div>
+      <div class="role-name">Analista de Soporte Operativo</div>
+      <div class="role-resp">Revisar fichas, reportes o datos asignados y traer hallazgos concretos.</div>
+      <span class="role-badge">Priorización · Errores · Status Final</span>
+      <div class="role-hint">↓ Ver detalle</div>
+      <div class="role-detail"><strong>Aporte clave:</strong> Priorización, errores y status final.<br><br>Se concentra en el análisis de los materiales de cada reto. Aporta hallazgos específicos con evidencia al equipo. Su trabajo de campo alimenta las decisiones de los demás roles.</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══ 6. ENTREGABLES ═══ -->
+<section id="entregables" class="section">
+  <div class="section-title"><span class="accent"></span>Entregables de la Misión</div>
+
+  <div class="card">
+    <div class="card-body">
+      <p>Durante la misión, cada equipo deberá completar <strong>tres entregables</strong>. Estos documentos <strong>no son simples formatos</strong>. Son la evidencia de cómo el equipo priorizó, validó y cerró la situación.</p>
+      <p>La misión se considera cumplida cuando los tres entregables permiten entender con claridad:</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <ul class="obj-list">
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>qué se priorizó;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>qué información fue revisada;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>qué información quedó observada o pendiente;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>qué urgencias reales o aparentes impactaron el criterio del equipo;</li>
+      <li><span class="obj-icon"><svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>qué recomienda el equipo antes del inicio formal del control.</li>
+    </ul>
+  </div>
+
+  <div class="highlight-box">
+    Los tres entregables deben ser <strong>coherentes entre sí</strong>. El Status Final no debe contradecir lo decidido en la Matriz de Priorización ni en la Hoja de Identificación de Errores.
+  </div>
+
+  <div class="deliv-grid">
+
+    <!-- E1 -->
+    <div class="deliv-card">
+      <div class="deliv-header" style="background:var(--blue-700);">
+        <div class="deliv-num">1</div>
+        <div class="deliv-title">Matriz de Priorización ERI</div>
+      </div>
+      <div class="deliv-body">
+        <p>Permite ordenar los requerimientos recibidos según dos criterios:</p>
+        <div class="deliv-def">
+          <div class="deliv-def-row"><strong>Urgencia:</strong> requiere atención inmediata por plazo corto o consecuencia cercana.</div>
+          <div class="deliv-def-row"><strong>Importancia:</strong> tiene impacto institucional, legal, reputacional, operativo o de control.</div>
+        </div>
+        <p>El equipo clasificará los asuntos en cuatro tipos de decisión:</p>
+        <ul class="deliv-list">
+          <li>Urgente e importante → <strong>Atender ahora</strong></li>
+          <li>Importante, pero no urgente → <strong>Planificar</strong></li>
+          <li>Urgente, pero no importante → <strong>Delegar o responder breve</strong></li>
+          <li>No urgente y no importante → <strong>Diferir o descartar</strong></li>
+        </ul>
+        <p>Además, deberá identificar los <strong>tres asuntos más críticos</strong> y justificar por qué deben recibir atención prioritaria.</p>
+        <span class="deliv-tag">Se trabaja durante el Reto 1 — Bandeja ERI</span>
+      </div>
+    </div>
+
+    <!-- E2 -->
+    <div class="deliv-card">
+      <div class="deliv-header" style="background:var(--blue-800);">
+        <div class="deliv-num">2</div>
+        <div class="deliv-title">Hoja de Identificación de Errores</div>
+      </div>
+      <div class="deliv-body">
+        <p>Permite revisar la calidad de la información antes de usarla o comunicarla.</p>
+        <p>El equipo no debe reenviar información automáticamente. Primero debe verificar si los reportes contienen datos <strong>inconsistentes, incompletos, sensibles, riesgosos o no sustentados</strong>.</p>
+        <p>En esta hoja se registra:</p>
+        <ul class="deliv-list">
+          <li>reporte revisado;</li>
+          <li>hallazgo identificado;</li>
+          <li>evidencia que sustenta el hallazgo;</li>
+          <li>nivel de riesgo;</li>
+          <li>decisión recomendada: usar, observar o escalar.</li>
+        </ul>
+        <div class="deliv-note">No basta con decir "hay un error". Toda observación debe tener evidencia concreta del propio reporte o del cruce entre reportes.</div>
+        <span class="deliv-tag">Se trabaja durante el Reto 2 — Reportes bajo presión</span>
+      </div>
+    </div>
+
+    <!-- E3 -->
+    <div class="deliv-card">
+      <div class="deliv-header" style="background:var(--blue-900);">
+        <div class="deliv-num">3</div>
+        <div class="deliv-title">Status Final de Situación</div>
+      </div>
+      <div class="deliv-body">
+        <p>Es el cierre ejecutivo del caso. No es un resumen largo de todo lo trabajado. Es una <strong>comunicación breve</strong> para informar a Gerencia General qué debe saber antes del inicio formal del control concurrente.</p>
+        <p>El equipo deberá presentar:</p>
+        <ul class="deliv-list">
+          <li>mensaje ejecutivo final;</li>
+          <li>estado general de la situación;</li>
+          <li>tres asuntos críticos priorizados;</li>
+          <li>información utilizable e información que requiere observación;</li>
+          <li>riesgos principales;</li>
+          <li>recomendaciones inmediatas.</li>
+        </ul>
+        <p>Si alguna interrupción generó una decisión, riesgo o advertencia relevante, <strong>debe quedar reflejada en este status</strong>.</p>
+        <div class="deliv-note">Regla principal del cierre: <strong>no incluir información no validada como si fuera definitiva.</strong></div>
+        <span class="deliv-tag">Se trabaja durante el Reto 3 — Cierre ejecutivo</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══ 7. PRIMERAS ACCIONES ═══ -->
+<section id="acciones" class="section">
+  <div class="section-title"><span class="accent"></span>Primeras Acciones del Equipo</div>
+
+  <div class="card">
+    <div class="card-body">Antes de iniciar el primer reto, el equipo debe realizar <strong>tres acciones</strong>:</div>
+  </div>
+
+  <div class="actions-list">
+
+    <div class="action-item">
+      <div class="action-step">1</div>
+      <div class="action-body">
+        <h4>Asignar roles</h4>
+        <p>Cada persona debe saber qué responsabilidad asumirá durante la misión.</p>
+        <div class="action-chips">
+          <span class="chip">Coordinador/a de Respuesta Institucional</span>
+          <span class="chip">Responsable de Priorización y Criterio</span>
+          <span class="chip">Responsable de Validación de Información</span>
+          <span class="chip">Gestor/a de Avance y Tiempo</span>
+          <span class="chip">Responsable del Registro ERI</span>
+          <span class="chip">Analista de Soporte Operativo</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-item">
+      <div class="action-step">2</div>
+      <div class="action-body">
+        <h4>Revisar los tres entregables</h4>
+        <p>El equipo debe tener claro qué deberá completar antes del cierre:</p>
+        <div class="action-chips">
+          <span class="chip">· Entregable 1 — Matriz de Priorización ERI</span>
+          <span class="chip">· Entregable 2 — Hoja de Identificación de Errores</span>
+          <span class="chip">· Entregable 3 — Status Final de Situación</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-item">
+      <div class="action-step">3</div>
+      <div class="action-body">
+        <h4>Esperar la señal del facilitador</h4>
+        <p>Ningún equipo debe revisar nuevos materiales antes de la indicación.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</main>
+
+<script>
+  function showSection(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('visible');
+    btn.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function toggleRole(card) {
+    const was = card.classList.contains('selected');
+    document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+    if (!was) card.classList.add('selected');
+  }
+</script>
+
+</body>
+</html>
